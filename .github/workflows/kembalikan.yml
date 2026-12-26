@@ -1,0 +1,36 @@
+name: Kembalikan File
+
+on:
+  workflow_dispatch:
+    inputs:
+      konfirmasi:
+        description: 'Ketik YA untuk mengembalikan index.html dan sw.js'
+        required: true
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  kembalikan:
+    if: inputs.konfirmasi == 'YA'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ambil versi sebelum perubahan terakhir
+        run: |
+          SEBELUM=$(git log --format=%H -n 2 -- index.html sw.js | sed -n 2p)
+          test -n "$SEBELUM" || { echo "Tidak ada versi sebelumnya"; exit 1; }
+          git checkout "$SEBELUM" -- index.html sw.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Kembalikan index.html dan sw.js ke versi sebelumnya"
+          git push
+
+      - name: Terbitkan ulang GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
