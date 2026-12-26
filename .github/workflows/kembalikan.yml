@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       konfirmasi:
-        description: 'Ketik YA untuk mengembalikan index.html dan sw.js'
+        description: 'Ketik YA untuk mengembalikan index.html, sw.js, dan style.css'
         required: true
 
 permissions:
@@ -20,14 +20,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Ambil versi sebelum perubahan terakhir
+      - name: Kembalikan ke kondisi sebelum perbaikan
         run: |
-          SEBELUM=$(git log --format=%H -n 2 -- index.html sw.js | sed -n 2p)
-          test -n "$SEBELUM" || { echo "Tidak ada versi sebelumnya"; exit 1; }
-          git checkout "$SEBELUM" -- index.html sw.js
+          git checkout 0c4a7f7 -- index.html sw.js css/style.css
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Kembalikan index.html dan sw.js ke versi sebelumnya"
+          git commit -m "Kembalikan index.html, sw.js, style.css" || { echo "Sudah sama"; exit 0; }
           git push
 
       - name: Terbitkan ulang GitHub Pages
