@@ -723,7 +723,7 @@ nav.bottom{
 .ann-slide img{ width:100%; height:100%; object-fit:cover; display:block; user-select:none; -webkit-user-drag:none; }
 .ann-dots{ display:flex; justify-content:center; margin-top:4px; }
 .ann-dot{
-  width:20px; height:20px; padding:7px; border:0; background:var(--stroke); background-clip:content-box;
+  width:24px; height:24px; padding:9px; border:0; background:var(--stroke); background-clip:content-box;
   border-radius:50%; cursor:pointer; transition:background-color .2s;
 }
 .ann-dot.on{ background:var(--brand); background-clip:content-box; }
