@@ -3,7 +3,7 @@ name: Bangun Artikel Statis
 on:
   workflow_dispatch:          # tombol "Run workflow" manual
   schedule:
-    - cron: '0 18 * * *'      # tiap hari 02:00 WITA
+    - cron: '45 21,2,8 * * *'  # 05:45, 10:45, 16:45 WITA
   push:
     paths:
       - 'scripts/build-artikel.mjs'
