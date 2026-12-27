@@ -1880,7 +1880,7 @@ window.__shareArtikel = function () {
     : `${location.origin}${location.pathname}?artikel=${encodeURIComponent(a.slug)}`;
   const text = `Baca "${a.title}" di JajanDekat: ${link}`;
   if (navigator.share) {
-    navigator.share({ title: a.title, text, url: link }).catch(() => {});
+    navigator.share({ title: a.title, text }).catch(() => {});
   } else {
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   }
