@@ -12,6 +12,12 @@
   <priority>0.7</priority>
 </url>
   <url>
+  <loc>https://jajandekat.my.id/artikel/?slug=urip-jamu-tradisional-sangatta</loc>
+  <lastmod>2026-12-27</lastmod>
+  <changefreq>monthly</changefreq>
+  <priority>0.7</priority>
+</url>
+  <url>
   <loc>https://jajandekat.my.id/artikel/?slug=ayam-goreng-ganje-ayam-joedes-sangatta</loc>
   <lastmod>2026-12-26</lastmod>
   <changefreq>monthly</changefreq>
@@ -126,19 +132,13 @@
   <priority>0.7</priority>
 </url>
   <url>
-  <loc>https://jajandekat.my.id/artikel/?slug=jajanan-legendaris-medan</loc>
-  <lastmod>2026-09-15</lastmod>
-  <changefreq>monthly</changefreq>
-  <priority>0.7</priority>
-</url>
-  <url>
   <loc>https://jajandekat.my.id/artikel/?slug=jajanan-legendaris-makassar</loc>
   <lastmod>2026-09-15</lastmod>
   <changefreq>monthly</changefreq>
   <priority>0.7</priority>
 </url>
   <url>
-  <loc>https://jajandekat.my.id/artikel/?slug=jajanan-legendaris-surabaya</loc>
+  <loc>https://jajandekat.my.id/artikel/?slug=jajanan-legendaris-bandung</loc>
   <lastmod>2026-09-15</lastmod>
   <changefreq>monthly</changefreq>
   <priority>0.7</priority>
@@ -150,7 +150,13 @@
   <priority>0.7</priority>
 </url>
   <url>
-  <loc>https://jajandekat.my.id/artikel/?slug=jajanan-legendaris-bandung</loc>
+  <loc>https://jajandekat.my.id/artikel/?slug=jajanan-legendaris-surabaya</loc>
+  <lastmod>2026-09-15</lastmod>
+  <changefreq>monthly</changefreq>
+  <priority>0.7</priority>
+</url>
+  <url>
+  <loc>https://jajandekat.my.id/artikel/?slug=jajanan-legendaris-medan</loc>
   <lastmod>2026-09-15</lastmod>
   <changefreq>monthly</changefreq>
   <priority>0.7</priority>
