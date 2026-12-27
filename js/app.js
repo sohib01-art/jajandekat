@@ -267,7 +267,7 @@ document.querySelectorAll('nav.bottom .nav-item').forEach(el => {
   el.onclick = () => {
     const prevView = bottomView;
     bottomView = el.dataset.view;
-    if (bottomView === 'peta' && prevView !== 'peta') { window.__jdAutoFull = true; window.__jdPetaFrom = prevView; }
+    if (bottomView === 'peta') { window.__jdAutoFull = true; if (prevView !== 'peta') window.__jdPetaFrom = prevView; }
     setNavActive(bottomView);
     // Nav bawah selalu membawa ke mode Pembeli
     if (mode !== 'pembeli') {
