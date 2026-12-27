@@ -5,11 +5,18 @@ on:
   schedule:
     - cron: '45 21,2,8 * * *'  # 05:45, 10:45, 16:45 WITA
   push:
+    branches: [main]
     paths:
       - 'scripts/build-artikel.mjs'
+      - '.github/workflows/artikel-statis.yml'
 
 permissions:
   contents: write
+  pages: write
+
+concurrency:
+  group: artikel-statis
+  cancel-in-progress: false
 
 jobs:
   bangun:
@@ -22,9 +29,22 @@ jobs:
       - name: Buat halaman artikel statis dari Supabase
         run: node scripts/build-artikel.mjs
       - name: Simpan hasil ke repo
+        id: simpan
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- artikel sitemap.xml
           git rm -q --ignore-unmatch sitemap-artikel.xml
-          git diff --cached --quiet || (git commit -m "Bangun ulang artikel statis" && git push)
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan"
+          else
+            git commit -m "Bangun ulang artikel statis"
+            git pull --rebase
+            git push
+            echo "berubah=ya" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Terbitkan ulang GitHub Pages
+        if: steps.simpan.outputs.berubah == 'ya' || github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
