@@ -9,7 +9,7 @@
 // Naikkan angka versi ini setiap kali kamu deploy perubahan besar
 // pada app shell (index.html/style.css/app.js/config.js), supaya
 // cache lama otomatis dibuang dan pengguna dapat versi baru.
-const CACHE_VERSION = 'v70';
+const CACHE_VERSION = 'v71';
 const STATIC_CACHE = `jajandekat-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `jajandekat-runtime-${CACHE_VERSION}`;
 
@@ -269,7 +269,7 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'JajanDekat';
   const options = {
     body: data.body || '',
-    icon: data.icon || 'icon-192.png',
+    icon: data.icon || data.image || 'icon-192.png',  // foto pedagang kalau ada
     badge: data.badge || 'icon-192.png',
     image: data.image || undefined,
     tag: data.tag || undefined,       // notif dgn tag sama saling menggantikan (tidak menumpuk)
