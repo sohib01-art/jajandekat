@@ -1794,6 +1794,7 @@ async function renderArtikelDetailView(slug) {
       ${artikelJoinCardHtml()}
     `;
     window.__currentArtikel = { slug: data.slug, title: data.title };
+    jdCekStatis(data.slug);
     mountShareFab();
   } catch (e) {
     main.innerHTML = `
@@ -1862,10 +1863,21 @@ function mountShareFab() {
   }
 }
 
+const jdStatisAda = {};
+function jdCekStatis(slug) {
+  if (!slug || slug in jdStatisAda) return;
+  jdStatisAda[slug] = false;
+  fetch(`/artikel/${encodeURIComponent(slug)}/`, { method: 'HEAD' })
+    .then(r => { jdStatisAda[slug] = r.ok; }).catch(() => { delete jdStatisAda[slug]; });
+}
+
 window.__shareArtikel = function () {
   const a = window.__currentArtikel;
   if (!a) return;
-  const link = `${location.origin}${location.pathname}?artikel=${encodeURIComponent(a.slug)}`;
+  // Halaman statis punya gambar pratinjau sendiri; kalau belum dibuat, pakai link lama
+  const link = jdStatisAda[a.slug]
+    ? `${location.origin}/artikel/${encodeURIComponent(a.slug)}/`
+    : `${location.origin}${location.pathname}?artikel=${encodeURIComponent(a.slug)}`;
   const text = `Baca "${a.title}" di JajanDekat: ${link}`;
   if (navigator.share) {
     navigator.share({ title: a.title, text, url: link }).catch(() => {});
