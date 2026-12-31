@@ -1702,7 +1702,7 @@ function vendorChatEnabled(v) {
 // Link WhatsApp pedagang (kosong kalau nomor tidak ada atau disembunyikan pedagang).
 function vendorWaUrl(v) {
   if (!v || v.show_whatsapp === false || !v.whatsapp) return '';
-  return `https://wa.me/${v.whatsapp}?text=${encodeURIComponent(`Halo ${v.name}, saya lihat lapak Anda di JajanDekat. Saya mau tanya-tanya, apakah masih jualan?`)}`;
+  return `https://wa.me/${v.whatsapp}?text=${encodeURIComponent(`Halo ${v.name}, saya lihat di JajanDekat. Apakah masih buka? Saya mau pesan.\nhttps://jajandekat.my.id`)}`;
 }
 
 function isPromoActive(v) {
@@ -3022,7 +3022,7 @@ window.__openVendorSheet = function (vendorId, opts = {}) {
   const cats = (v.categories || []).map(escapeHtml).join(' · ');
   const canMap = vendorIsShowable(v);
   const canWa = v.show_whatsapp !== false && v.whatsapp;
-  const waUrl = canWa ? `https://wa.me/${v.whatsapp}?text=${encodeURIComponent(`Halo ${v.name}, saya lihat lapak Anda di JajanDekat. Saya mau tanya-tanya, apakah masih jualan?`)}` : '';
+  const waUrl = canWa ? `https://wa.me/${v.whatsapp}?text=${encodeURIComponent(`Halo ${v.name}, saya lihat di JajanDekat. Apakah masih buka? Saya mau pesan.\nhttps://jajandekat.my.id`)}` : '';
 
   const overlay = document.createElement('div');
   overlay.id = 'vendor-sheet-overlay';
