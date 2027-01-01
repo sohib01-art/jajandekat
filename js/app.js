@@ -3062,6 +3062,7 @@ window.__openVendorSheet = function (vendorId, opts = {}) {
           <button class="vs-btn" onclick="window.__vsAct('menu','${v.id}')"><span class="vs-emoji">🍽️</span>Lihat menu</button>
           ${canMap ? `<button class="vs-btn" onclick="window.__vsAct('map','${v.id}')"><img class="vs-ic" src="icons/icon_map.png" alt="">Lihat di peta</button>` : ''}
           <button class="vs-btn ${following ? 'on' : ''}" onclick="window.__vsAct('follow','${v.id}')">${following ? '<img class="vs-ic" src="icons/icon_check.png" alt="">Mengikuti' : '<span class="vs-emoji">➕</span>Ikuti'}</button>
+          ${!v.whatsapp ? `<div class="vs-line" style="color:#9CA3AF;">Nomor belum tersedia.</div><a class="vs-btn ghost wide" target="_blank" rel="noopener" href="https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent('Halo Admin, saya mau tanya lapak ' + v.name)}">💬 Tanya Admin</a>` : ''}
           ${v.claim_status === 'unclaimed' ? `<button class="vs-btn ghost wide" onclick="window.__openClaimVendorModal('${v.id}')">🙋 Ini toko saya — Klaim</button>` : ''}
           ${ojekAvailable() ? `<button class="vs-btn ghost wide" onclick="window.__openOjekSheet('${v.id}')">🛵 Titip beli via ojek</button>` : ''}
           <button class="vs-btn ghost wide" onclick="window.__vsAct('review','${v.id}')">💬 Beri ulasan atau masukan</button>
@@ -3962,6 +3963,7 @@ let baCategoryKey = null;
 let baLat = null;
 let baLng = null;
 let baLocationNote = '';
+let baAdmin = false;
 let baPhotoFile = null;
 let baBusy = false;
 let baMenu = [{ name: '', price: '' }];
@@ -4052,7 +4054,59 @@ async function baLoadQuota() {
   } catch (e) { /* abaikan */ }
 }
 
+// ---------- ADMIN: isi lapak dari kiriman WhatsApp pedagang ----------
+function jdBacaKoordinat(teks) {
+  let t = String(teks || '');
+  try { t = decodeURIComponent(t); } catch (e) {}
+  const n = '(-?\\d{1,3}\\.\\d+)';
+  const pola = [
+    new RegExp('!3d' + n + '!4d' + n),
+    new RegExp('[?&](?:q|query|ll|destination)=(?:loc:)?' + n + ',\\s*\\+?' + n),
+    new RegExp('@' + n + ',' + n),
+    new RegExp('^\\s*' + n + '\\s*,\\s*' + n + '\\s*$'),
+    new RegExp('/(?:search|place)/' + n + ',\\s*\\+?' + n),
+  ];
+  for (const re of pola) {
+    const m = t.match(re);
+    if (m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180) return [+m[1], +m[2]];
+  }
+  return null;
+}
+
+window.__baTempelLokasi = function (teks) {
+  const info = document.getElementById('ba-link-info');
+  const k = jdBacaKoordinat(teks);
+  if (!k || !baMap) {
+    info.textContent = !teks ? '' : 'Koordinat belum terbaca. Buka link-nya di Google Maps, lalu salin angka koordinatnya ke sini.';
+    return;
+  }
+  baTouched = true;
+  baMap.setView(k, 17);
+  info.textContent = 'Pin dipindahkan ke ' + k[0] + ', ' + k[1] + '. Cek posisinya di peta.';
+};
+
+window.__adminTambahDariWA = function () {
+  window.__openAddVendorModal();
+  const peta = document.getElementById('ba-map-wrap');
+  const kirim = document.getElementById('ba-submit-btn');
+  if (!peta || !kirim) return;
+  peta.insertAdjacentHTML('beforebegin',
+    '<input id="ba-link" type="text" placeholder="Tempel link lokasi atau koordinat dari WA" oninput="window.__baTempelLokasi(this.value)" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--stroke);border-radius:10px;padding:10px;margin-bottom:4px;">' +
+    '<div id="ba-link-info" role="status" style="font-size:11px;color:var(--text-faint);margin-bottom:8px;"></div>');
+  kirim.parentElement.insertAdjacentHTML('beforebegin',
+    '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;margin:10px 0;"><input id="ba-setuju" type="checkbox"> Pedagang sudah setuju data, foto, nomor, dan lokasinya ditampilkan di JajanDekat.</label>');
+  kirim.disabled = true;
+  baAdmin = true;
+  document.getElementById('ba-whatsapp').placeholder = 'Nomor WhatsApp (boleh kosong kalau belum ada)';
+  kirim.parentElement.previousElementSibling.insertAdjacentHTML('beforebegin',
+    '<input id="ba-telp" type="tel" placeholder="Nomor telepon lain (opsional)" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--stroke);border-radius:10px;padding:10px;margin:8px 0;">' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;">' +
+    ['Makan di tempat', 'Bawa pulang', 'Antar', 'Parkir'].map(x => `<label><input type="checkbox" class="ba-layanan" value="${x}"> ${x}</label>`).join('') + '</div>');
+  document.getElementById('ba-setuju').onchange = (e) => { kirim.disabled = !e.target.checked; };
+};
+
 window.__openAddVendorModal = function () {
+  baAdmin = false;
   baName = ''; baWhatsapp = ''; baCategoryKey = null; baLat = null; baLng = null; baLocationNote = ''; baPhotoFile = null; baBusy = false; baMenu = [{ name: '', price: '' }]; baHari = [];
   document.getElementById('addvendor-modal-overlay')?.remove();
   const overlay = document.createElement('div');
@@ -4296,15 +4350,18 @@ window.__submitAddVendor = async function () {
   const errEl = document.getElementById('ba-error');
   const name = (document.getElementById('ba-name')?.value ?? baName).trim();
   const whatsapp = normalizeWhatsapp((document.getElementById('ba-whatsapp')?.value ?? baWhatsapp).trim());
-  const note = (document.getElementById('ba-note')?.value ?? baLocationNote).trim();
+  let note = (document.getElementById('ba-note')?.value ?? baLocationNote).trim();
+  const telp = (document.getElementById('ba-telp')?.value || '').trim();
+  const layanan = [...document.querySelectorAll('.ba-layanan:checked')].map(c => c.value).join(', ');
+  note = [note, telp && 'Telp: ' + telp, layanan && 'Layanan: ' + layanan].filter(Boolean).join(' · ');
   const cat = FOOD_MAIN.find(m => m.k === baCategoryKey);
 
   if (!name || name.length < 2) { errEl.textContent = 'Nama toko wajib diisi.'; return; }
   if (!cat) { errEl.textContent = 'Pilih jenis dagangan dulu.'; return; }
-  if (!whatsapp || whatsapp.length < 8) { errEl.textContent = 'Nomor WhatsApp wajib diisi.'; return; }
+  if ((!whatsapp && !baAdmin) || (whatsapp && whatsapp.length < 8)) { errEl.textContent = 'Nomor WhatsApp wajib diisi.'; return; }
   if (baLat == null || baLng == null) { errEl.textContent = 'Tentukan lokasi dulu — geser peta sampai pin tepat di lokasi toko.'; return; }
 
-  const dupe = vendors.find(v => v.whatsapp === whatsapp && !v.cabang_dari);
+  const dupe = vendors.find(v => whatsapp && v.whatsapp === whatsapp && !v.cabang_dari);
   if (dupe) { errEl.textContent = `Nomor ini sudah terdaftar sebagai "${dupe.name}".`; return; }
   const det = baCollectDetails();
   if (det.error) { errEl.textContent = det.error; return; }
@@ -4317,7 +4374,7 @@ window.__submitAddVendor = async function () {
   try {
     const { data: rows, error } = await sb.rpc('register_vendor_unclaimed', {
       p_name: name, p_category: cat.label, p_categories: [cat.label], p_emoji: cat.e,
-      p_whatsapp: whatsapp, p_fixed_lat: baLat, p_fixed_lng: baLng,
+      p_whatsapp: whatsapp || null, p_fixed_lat: baLat, p_fixed_lng: baLng,
       p_location_note: note || null, p_device_id: deviceId,
     });
     if (error) throw error;
@@ -7933,6 +7990,7 @@ async function renderAdminDashboard() {
     </div>
 
     <div class="admin-panel" data-panel="vendors" style="display:none;">
+      <button class="follow-btn" style="width:100%;padding:10px;margin-bottom:10px;" onclick="window.__adminTambahDariWA()">➕ Tambah dari WhatsApp</button>
       <input id="admin-search" type="text" placeholder="🔍 Cari nama usaha atau nomor WA (paste dari WA di sini)" oninput="window.__adminSearchVendors(this.value)" style="width:100%;box-sizing:border-box;background:var(--surface-2);border:1px solid var(--stroke);border-radius:10px;padding:10px;color:var(--text);margin-bottom:10px;font-size:12.5px;" />
       <div id="admin-list" class="vendor-list"><div style="color:var(--text-faint);font-size:12.5px;">Memuat...</div></div>
     </div>
