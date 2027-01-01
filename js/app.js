@@ -4073,9 +4073,18 @@ function jdBacaKoordinat(teks) {
   return null;
 }
 
-window.__baTempelLokasi = function (teks) {
+window.__baTempelLokasi = async function (teks) {
   const info = document.getElementById('ba-link-info');
-  const k = jdBacaKoordinat(teks);
+  let k = jdBacaKoordinat(teks);
+  const pendek = String(teks || '').match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl)\/[^\s]+/);
+  if (!k && pendek) {
+    info.textContent = 'Membuka link…';
+    try {
+      const { data } = await sb.functions.invoke('resolve-map-link', { body: { url: pendek[0] } });
+      if (data && data.lat != null) k = [data.lat, data.lng];
+    } catch (e) { console.error(e); }
+    if (document.getElementById('ba-link')?.value !== teks) return; // isian sudah berubah
+  }
   if (!k || !baMap) {
     info.textContent = !teks ? '' : 'Koordinat belum terbaca. Buka link-nya di Google Maps, lalu salin angka koordinatnya ke sini.';
     return;
