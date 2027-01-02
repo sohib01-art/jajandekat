@@ -4073,25 +4073,36 @@ function jdBacaKoordinat(teks) {
   return null;
 }
 
-window.__baTempelLokasi = async function (teks) {
-  const info = document.getElementById('ba-link-info');
-  let k = jdBacaKoordinat(teks);
+async function jdKoordinatDariTeks(teks) {
+  const k = jdBacaKoordinat(teks);
   const pendek = String(teks || '').match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl)\/[^\s]+/);
-  if (!k && pendek) {
-    info.textContent = 'Membuka link…';
-    try {
-      const { data } = await sb.functions.invoke('resolve-map-link', { body: { url: pendek[0] } });
-      if (data && data.lat != null) k = [data.lat, data.lng];
-    } catch (e) { console.error(e); }
-    if (document.getElementById('ba-link')?.value !== teks) return; // isian sudah berubah
-  }
-  if (!k || !baMap) {
-    info.textContent = !teks ? '' : 'Koordinat belum terbaca. Buka link-nya di Google Maps, lalu salin angka koordinatnya ke sini.';
-    return;
-  }
-  baTouched = true;
-  baMap.setView(k, 17);
-  info.textContent = 'Pin dipindahkan ke ' + k[0] + ', ' + k[1] + '. Cek posisinya di peta.';
+  if (k || !pendek) return k;
+  try {
+    const { data } = await sb.functions.invoke('resolve-map-link', { body: { url: pendek[0] } });
+    if (data && data.lat != null) return [data.lat, data.lng];
+  } catch (e) { console.error(e); }
+  return null;
+}
+
+// Kotak tempel link di semua form lokasi: ba (tambah toko), reg (daftar), edit, cb (cabang)
+window.__jdLink = async function (target, teks) {
+  const info = document.getElementById('jd-link-info-' + target);
+  const isian = document.getElementById('jd-link-' + target);
+  if (!teks) { info.textContent = ''; return; }
+  info.textContent = 'Membaca link…';
+  const k = await jdKoordinatDariTeks(teks);
+  if (isian?.value !== teks) return; // isian sudah berubah
+  if (!k) { info.textContent = 'Koordinat belum terbaca. Pakai tombol lokasi saya, geser pin, atau tempel angka koordinat.'; return; }
+  const [lat, lng] = k;
+  if (target === 'ba' && baMap) { baTouched = true; baMap.setView(k, 17); }
+  else if (target === 'cb' && cabangMap) { cabangTouched = true; cabangFixedLat = lat; cabangFixedLng = lng; cabangMap.setView(k, 17); cbReverse(lat, lng); }
+  else if (target === 'reg' || target === 'edit') {
+    if (target === 'reg') { regFixedLat = lat; regFixedLng = lng; } else { editFixedLat = lat; editFixedLng = lng; }
+    document.getElementById(target + '-location-box')?.classList.add('is-set');
+    const st = document.getElementById(target + '-location-status');
+    if (st) st.textContent = 'Lokasi dari link dipakai';
+  } else return;
+  info.textContent = 'Lokasi: ' + lat + ', ' + lng + '. Cek dulu titiknya.';
 };
 
 window.__adminTambahDariWA = function () {
@@ -4099,9 +4110,6 @@ window.__adminTambahDariWA = function () {
   const peta = document.getElementById('ba-map-wrap');
   const kirim = document.getElementById('ba-submit-btn');
   if (!peta || !kirim) return;
-  peta.insertAdjacentHTML('beforebegin',
-    '<input id="ba-link" type="text" placeholder="Tempel link lokasi atau koordinat dari WA" oninput="window.__baTempelLokasi(this.value)" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--stroke);border-radius:10px;padding:10px;margin-bottom:4px;">' +
-    '<div id="ba-link-info" role="status" style="font-size:11px;color:var(--text-faint);margin-bottom:8px;"></div>');
   kirim.parentElement.insertAdjacentHTML('beforebegin',
     '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;margin:10px 0;"><input id="ba-setuju" type="checkbox"> Pedagang sudah setuju data, foto, nomor, dan lokasinya ditampilkan di JajanDekat.</label>');
   kirim.disabled = true;
@@ -4147,6 +4155,7 @@ window.__openAddVendorModal = function () {
       </style>
       <div style="font-size:11.5px;font-weight:700;margin-bottom:2px;">Lokasi toko</div>
       <div style="font-size:11px;color:var(--text-faint);margin-bottom:8px;">Geser peta sampai pin tepat di lokasi toko/lapaknya. Cubit atau tekan + / − untuk memperbesar.</div>
+      <input id="jd-link-ba" type="text" aria-label="Link lokasi atau koordinat" placeholder="Atau tempel link lokasi / koordinat" oninput="window.__jdLink('ba', this.value)" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--stroke);border-radius:10px;padding:10px;margin:8px 0 4px;"><div id="jd-link-info-ba" role="status" style="font-size:11px;color:var(--text-faint);margin-bottom:8px;"></div>
       <div id="ba-map-wrap" style="position:relative;isolation:isolate;height:240px;border-radius:12px;overflow:hidden;border:1px solid var(--stroke);margin-bottom:6px;">
         <div id="ba-map" style="position:absolute;inset:0;"></div>
         <div id="ba-pin" aria-hidden="true" style="position:absolute;left:50%;top:50%;width:0;height:0;z-index:500;pointer-events:none;">
@@ -5038,6 +5047,7 @@ function renderJadwalFields(cfg) {
         <div class="jd-loc${cfg.hasLoc ? ' is-set' : ''}" id="${p}-location-box">
           <div class="jd-loc-status" id="${p}-location-status">${cfg.hasLoc ? 'Lokasi tersimpan' : 'Belum ada lokasi tersimpan'}</div>
           <button type="button" class="jd-btn-outline" onclick="${cfg.onCapture}()">${cfg.hasLoc ? 'Perbarui dengan lokasi saya sekarang' : 'Pakai lokasi saya sekarang'}</button>
+          <input id="jd-link-${p}" type="text" aria-label="Link lokasi atau koordinat" placeholder="Atau tempel link lokasi / koordinat" oninput="window.__jdLink('${p}', this.value)" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--stroke);border-radius:10px;padding:10px;margin:8px 0 4px;"><div id="jd-link-info-${p}" role="status" style="font-size:11px;color:var(--text-faint);margin-bottom:8px;"></div>
         </div>
       </section>
 
@@ -9260,6 +9270,7 @@ window.__openCabangForm = function (rootId) {
         </div>
         <button type="button" aria-label="Pakai lokasi saya sekarang" onclick="window.__captureCabangLocation()" style="position:absolute;right:8px;bottom:8px;z-index:600;width:40px;height:40px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:19px;cursor:pointer;">🎯</button>
       </div>
+      <input id="jd-link-cb" type="text" aria-label="Link lokasi atau koordinat" placeholder="Atau tempel link lokasi / koordinat" oninput="window.__jdLink('cb', this.value)" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--stroke);border-radius:10px;padding:10px;margin:8px 0 4px;"><div id="jd-link-info-cb" role="status" style="font-size:11px;color:var(--text-faint);margin-bottom:8px;"></div>
       <div id="cb-location-status" style="font-size:11px;color:var(--text-faint);margin-bottom:12px;min-height:14px;">Belum ada lokasi dipilih. Geser peta atau tekan 🎯.</div>
 
       <label style="font-size:11px;color:var(--text-faint);">Patokan lokasi (opsional)</label>
