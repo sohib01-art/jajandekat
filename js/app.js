@@ -3063,6 +3063,7 @@ window.__openVendorSheet = function (vendorId, opts = {}) {
           ${canMap ? `<button class="vs-btn" onclick="window.__vsAct('map','${v.id}')"><img class="vs-ic" src="icons/icon_map.png" alt="">Lihat di peta</button>` : ''}
           <button class="vs-btn ${following ? 'on' : ''}" onclick="window.__vsAct('follow','${v.id}')">${following ? '<img class="vs-ic" src="icons/icon_check.png" alt="">Mengikuti' : '<span class="vs-emoji">➕</span>Ikuti'}</button>
           ${!v.whatsapp ? `<div class="vs-line" style="color:#9CA3AF;">Nomor belum tersedia.</div><a class="vs-btn ghost wide" target="_blank" rel="noopener" href="https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent('Halo Admin, saya mau tanya lapak ' + v.name)}">💬 Tanya Admin</a>` : ''}
+          <div data-kurir="tombol" data-v="${v.id}" data-n="${escapeHtml(v.name)}"></div>
           ${v.claim_status === 'unclaimed' ? `<button class="vs-btn ghost wide" onclick="window.__openClaimVendorModal('${v.id}')">🙋 Ini toko saya — Klaim</button>` : ''}
           ${ojekAvailable() ? `<button class="vs-btn ghost wide" onclick="window.__openOjekSheet('${v.id}')">🛵 Titip beli via ojek</button>` : ''}
           <button class="vs-btn ghost wide" onclick="window.__vsAct('review','${v.id}')">💬 Beri ulasan atau masukan</button>
@@ -9129,7 +9130,8 @@ function renderLapakCabangCard(v) {
       ${bolehTambah
         ? pdSoftBtn("window.__openCabangForm('" + rootId + "')", 'plus', 'Tambah lapak cabang')
         : `<div class="pd-card-ds">${v.claim_status === 'unclaimed' ? 'Toko ini belum dikonfirmasi pemiliknya.' : 'Batas ' + CABANG_MAKS + ' lapak cabang sudah tercapai.'}</div>`}
-    </div>`;
+    </div>
+    <div data-kurir="kartu" data-v="${v.id}"></div>`;
 }
 
 window.__switchLapak = function (id) {
